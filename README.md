@@ -57,7 +57,7 @@ NDCG@10 ×100 on 998 queries (FiQA 648, SciFact 300, NFCorpus 50). Latency is th
 | FiQA | 648 | 56.9 → 60.1 | 39.8 → 42.5 | 35.2 → 39.8 | −38% |
 | NFCorpus | 50 | 37.4 → 36.8 | 23.3 → 26.4 | 9.2 → 9.6 | −75% |
 
-**Indexes at 1M** (built on 2 vCPUs):
+**Indexes at 1M** (FAISS and BM25 build on the CPU, here the runtime's 2 vCPUs; the T4 runs only the embedding model and the reranker):
 
 | Index | Size | Build |
 |---|---|---|
@@ -70,7 +70,7 @@ NDCG@10 ×100 on 998 queries (FiQA 648, SciFact 300, NFCorpus 50). Latency is th
 
 **Significance.** Every comparison above is a paired bootstrap over queries (10,000 resamples). Deltas, 95% intervals and p-values are in [`results/tiers/comparisons.md`](results/tiers/comparisons.md). Full metrics for every tier and pipeline (MRR@10, precision@10, p95/p99 latency, per-dataset and per-query scores) and the exact configuration are in [`results/tiers/`](results/tiers/).
 
-**Caveats.** All numbers come from one run on one Colab runtime (Tesla T4, 2 vCPUs, 13 GB RAM). Relative comparisons are meaningful; absolute latencies are not production figures. NFCorpus has only 50 queries, so its per-dataset numbers are noisy. The distractors are web passages, so some may be relevant to a query without being labeled, which would understate the scores at larger tiers. The rerank cost falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
+**Caveats.** All numbers come from one run on one Colab runtime: a Tesla T4 for embedding and reranking, 2 vCPUs for index builds and search, 13 GB RAM. Relative comparisons are meaningful; absolute latencies are not production figures. NFCorpus has only 50 queries, so its per-dataset numbers are noisy. The distractors are web passages, so some may be relevant to a query without being labeled, which would understate the scores at larger tiers. The rerank cost falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
 
 ## How the benchmark is built
 
