@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+cache/
+indexes/
+baseline/data/fiqa/
+baseline/indexes/
+baseline/cache/
+results/raw/
+*.egg-info/
+.DS_Store
+results/logs/

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "needlestack"
+version = "0.1.0"
+description = "Retrieval at growing corpus sizes: partition, ANN + BM25, fuse, rerank, measure."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy",
+  "torch>=2.2",
+  "sentence-transformers",
+  "faiss-cpu",
+  "bm25s",
+  "PyStemmer",
+  "datasets",
+  "pandas",
+  "pyarrow",
+  "pyyaml",
+  "pydantic>=2",
+  "fastapi",
+  "uvicorn",
+  "matplotlib",
+  "psutil",
+  "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]
+
+[tool.setuptools.packages.find]
+include = ["needlestack*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs model downloads"]

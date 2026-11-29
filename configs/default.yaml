@@ -1,0 +1,74 @@
+seed: 42
+
+paths:
+  data_dir: data
+  cache_dir: cache
+  index_dir: indexes
+  results_dir: results
+
+embedding:
+  model: BAAI/bge-small-en-v1.5
+  dim: 384
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 64
+  shard_size: 8192
+  max_seq_length: 512
+  device: auto
+
+reranker:
+  kind: cross_encoder
+  model: BAAI/bge-reranker-v2-m3
+  batch_size: 16
+  max_length: 512
+  use_cache: true
+  device: auto
+
+data:
+  labeled:
+    fiqa: {max_queries: null}
+    scifact: {max_queries: null}
+    nfcorpus: {max_queries: 50}   # 323 queries would put 3.1K relevant docs in from NFCorpus alone
+  max_relevant_docs: 3500
+  distractor_source: msmarco
+  max_distractors: 1000000
+  tiers: [10000, 100000, 1000000]
+
+hnsw:
+  m: 32
+  ef_construction: 200
+  ef_search: 128
+
+ivf:
+  nlist: null          # null -> nlist_factor * sqrt(N)
+  nlist_factor: 4.0
+  nprobe: 16
+  pq_m: 48             # 384 dims / 48 = 8 dims per subquantizer
+  pq_nbits: 8
+  train_size: 200000
+
+bm25:
+  k1: 0.9              # Anserini/BEIR defaults
+  b: 0.4
+  method: lucene
+  stemmer: english
+  stopwords: en
+  n_threads: 0
+
+partitions:
+  strategy: kmeans
+  n_partitions: 16
+  n_probe: 4
+  kmeans_train_size: 200000
+  kmeans_niter: 20
+  min_ann_size: 5000
+
+pipeline:
+  candidate_k: 100
+  final_k: 10
+  rrf_k: 60
+  first_stage_dense: hnsw
+
+runtime:
+  faiss_threads: 1     # single-threaded search keeps latency comparable across indexes
+  torch_threads: 4
+  warmup_queries: 20
