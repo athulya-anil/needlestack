@@ -22,6 +22,7 @@ from needlestack.embed.sharded import embed_corpus
 from utils.retrievers import CFG, get_encoder
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # per-request download logs
 
 DATA_DIR = Path(__file__).parent / "data" / "fiqa"
 INDEX_DIR = Path(__file__).parent / "indexes" / "dense"

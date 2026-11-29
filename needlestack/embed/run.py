@@ -63,6 +63,7 @@ def embed_baseline_fiqa(cfg: Config, encoder: STEncoder) -> dict:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # per-request download logs
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=None)
     ap.add_argument("--n", type=int, default=0, help="embed the first N docs of the master ordering (0 = skip)")
