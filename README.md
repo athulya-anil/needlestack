@@ -21,7 +21,7 @@ Every stage is swappable and measured on its own, so each one has to earn its pl
 | Phase | | |
 |---|---|---|
 | 1. Baseline pipeline on FiQA (57K docs) | ✅ done | [results](#baseline-results) |
-| 2. Embed the 1M-doc corpus | 🔄 in progress | [`embed_master_tpu.ipynb`](notebooks/embed_master_tpu.ipynb) |
+| 2. Embed the 1M-doc corpus | 🔄 in progress | [`embed_master_colab.ipynb`](notebooks/embed_master_colab.ipynb) |
 | 3. Scaling experiments at 10K / 100K / 1M | ⏳ next | |
 | 4. Results write-up and plots | ⏳ | |
 
@@ -84,7 +84,7 @@ Embedding and reranking are slow on a laptop CPU (~7 docs/s), so those steps run
 |---|---|---|---|
 | `embed_fiqa_tpu.ipynb` | Embed FiQA (57K docs) | TPU, ~2 min | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_fiqa_tpu.ipynb) |
 | `eval_fiqa_colab.ipynb` | Evaluate the FiQA baseline | GPU, 5–30 min | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/eval_fiqa_colab.ipynb) |
-| `embed_master_tpu.ipynb` | Embed the 1M-doc benchmark corpus | TPU, ~45 min | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_master_tpu.ipynb) |
+| `embed_master_colab.ipynb` | Embed the 1M-doc benchmark corpus | GPU or TPU, ~45 min | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_master_colab.ipynb) |
 
 The TPU encoder pads to fixed length buckets so XLA compiles four graphs instead of one per batch; its output matches the CPU encoder to cosine 0.99999.
 
