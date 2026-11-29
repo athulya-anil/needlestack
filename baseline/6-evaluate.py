@@ -10,13 +10,15 @@ Reranking every query on CPU is slow, so by default a fixed sample is used:
     python 6-evaluate.py            # 50 sampled test queries (seed 42)
     python 6-evaluate.py --all      # all 648 test queries
 
-Public BEIR baselines for FiQA NDCG@10:
-    BM25                       ~24
-    dense (small bi-encoder)   ~30
-    + cross-encoder rerank     ~40+
+Measured on all 648 FiQA test queries (results/baseline_fiqa_all.json):
+    BM25                       23.3   (BEIR paper: 23.6)
+    dense (bge-small-en-v1.5)  40.4   (model card: 40.3)
+    hybrid (RRF)               35.0
+    hybrid + rerank            43.3
 
-The wide spread between BM25 and reranked hybrid is the point: BM25 alone struggles on
-paraphrase-heavy questions, and every stage of the pipeline earns its keep.
+BM25 alone struggles on paraphrase-heavy questions. Note that equal-weight RRF lands
+below dense on its own: when one retriever is much weaker, fusion drags its misses into
+the top-10. The reranker recovers and wins overall.
 
 More info: https://github.com/beir-cellar/beir/wiki/Leaderboard
 """

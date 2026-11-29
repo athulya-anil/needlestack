@@ -83,16 +83,18 @@ Two things worth noting:
 1. **`math.log2(rank + 2)`** is the same formula as $\log_2(i+1)$ above. The `+2` is because Python's `enumerate` returns 0-indexed positions, so $\text{rank}=0$ corresponds to $i=1$, giving $\log_2(0+2) = \log_2(2) = 1$. The math is identical.
 2. **`relevant.get(doc_id, 0)`** treats any doc not in the qrels as having relevance 0. That handles the "irrelevant" case implicitly.
 
-The script computes NDCG@10 for every method (BM25, dense, hybrid, hybrid + rerank) on each query in the sample, then averages. On FiQA you should see something close to:
+The script computes NDCG@10 for every method (BM25, dense, hybrid, hybrid + rerank) on each query, then averages. Measured on all 648 FiQA test queries:
 
-| Method                | NDCG@10   |
-| --------------------- | --------- |
-| BM25                  | ~0.24     |
-| Dense (`bge-small-en-v1.5`)      | ~0.30  |
-| Hybrid (RRF)          | ~0.35     |
-| Hybrid + rerank       | ~0.40+    |
+| Method                       | NDCG@10 | Published reference |
+| ---------------------------- | ------- | ------------------- |
+| BM25                         | 0.233   | 0.236 (BEIR paper)  |
+| Dense (`bge-small-en-v1.5`)  | 0.404   | 0.403 (model card)  |
+| Hybrid (RRF)                 | 0.350   |                     |
+| Hybrid + rerank              | 0.433   |                     |
 
-Public BEIR baselines land in those ranges. If your numbers are wildly off, something is wrong with the pipeline, not with NDCG.
+BM25 and dense match their published numbers, which is the check that the pipeline is wired correctly. If yours are wildly off, something is wrong with the pipeline, not with NDCG.
+
+Equal-weight RRF lands *below* dense alone here: BM25 is much weaker on FiQA, and fusing gives its misses a seat in the top-10. The 50-query sample (default run) is noisy, moving several points with which queries are drawn, so quote the full-run numbers.
 
 ## Why NDCG@10 and not something else
 

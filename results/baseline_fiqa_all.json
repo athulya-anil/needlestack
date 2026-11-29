@@ -1,0 +1,13 @@
+{
+  "n_queries": 648,
+  "seed": 42,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "reranker_model": "BAAI/bge-reranker-v2-m3",
+  "ndcg@10": {
+    "BM25": 0.23258535923902965,
+    "Dense": 0.40350684206952314,
+    "Hybrid (RRF)": 0.34970721144033945,
+    "Hybrid + Rerank": 0.43254272123378323
+  },
+  "wall_seconds": 1978.2
+}

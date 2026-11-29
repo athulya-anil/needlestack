@@ -4,7 +4,9 @@ Finding the needle as the haystack grows: a benchmark of retrieval pipelines fro
 
 Pipeline: partition routing -> ANN (dense) + BM25 (lexical) -> RRF fusion -> top-100 candidates -> cross-encoder rerank -> top-10.
 
-Work in progress. Results, plots and analysis land here once the experiments run.
+Work in progress. The scaling results (10K → 1M) land here once the experiments run.
+
+**Baseline (FiQA, 57K docs, 648 test queries), NDCG@10 ×100:** BM25 23.3 · dense 40.4 · hybrid (RRF) 35.0 · hybrid + rerank **43.3**. Details in [`baseline/`](baseline/README.md).
 
 ## Layout
 

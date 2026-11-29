@@ -53,6 +53,19 @@ python baseline/6-evaluate.py --all   # all 648 test queries
 
 Models download from Hugging Face on first use. `3-embed.py` writes shards to `indexes/dense/` and skips any shard already there, so shards copied back from the Colab notebook are reused as-is.
 
+## Results
+
+NDCG@10 on all 648 FiQA test queries (`python baseline/6-evaluate.py --all`, [`results/baseline_fiqa_all.json`](../results/baseline_fiqa_all.json)):
+
+| Method | NDCG@10 ×100 |
+|---|---|
+| BM25 | 23.3 |
+| Dense (bge-small-en-v1.5) | 40.4 |
+| Hybrid (RRF, k=60) | 35.0 |
+| Hybrid + rerank (bge-reranker-v2-m3, top-50) | **43.3** |
+
+BM25 and dense match their published FiQA scores (23.6 and 40.3). Equal-weight RRF lands below dense alone because BM25 is much weaker on this corpus; the reranker recovers and wins overall. Embedding the corpus took 107 s on a Colab TPU v5e-1 (540 docs/s); the full eval took 33 min on a T4, nearly all of it the reranker.
+
 ## Design choices
 
 - **`bm25s`** for BM25: sparse-matrix scoring that is far faster than `rank_bm25`, with clean save/load ([bm25s](https://github.com/xhluca/bm25s)).
