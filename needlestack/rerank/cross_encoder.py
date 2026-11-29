@@ -19,6 +19,8 @@ class CrossEncoderReranker:
         self.name = cfg.model
         self.device = pick_device(cfg.device)
         self.model = CrossEncoder(cfg.model, max_length=cfg.max_length, device=self.device)
+        if cfg.fp16 and self.device == "cuda":
+            self.model.model.half()
         log.info("loaded reranker %s on %s", cfg.model, self.device)
 
     def score(self, query: str, doc_ids: Sequence[str], doc_texts: Sequence[str]) -> np.ndarray:

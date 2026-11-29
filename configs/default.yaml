@@ -21,6 +21,7 @@ reranker:
   batch_size: 16
   max_length: 512
   use_cache: true
+  fp16: true           # CUDA only
   device: auto
 
 data:

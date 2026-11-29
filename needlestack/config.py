@@ -39,6 +39,7 @@ class RerankerConfig(Strict):
     batch_size: int = Field(16, gt=0)
     max_length: int = Field(512, gt=0)
     use_cache: bool = True
+    fp16: bool = True  # half precision on CUDA only; ~2x faster on a T4
     device: str = "auto"
 
 
