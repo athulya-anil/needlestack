@@ -18,12 +18,12 @@ Every stage can be swapped out and is measured on its own, so each one has to ju
 
 ## Key findings
 
-1. **100× more documents costs a third of the quality.** With identical queries and relevant documents, exact dense retrieval falls from 63.6 to 42.6 NDCG@10 (−33%) and BM25 from 50.1 to 31.0 (−38%). Dense recall@100 falls from 87.1 to 70.1, so at 1M almost a third of the relevant documents never reach the reranker.
+1. **Faster search doesn't fix it: even exact search loses a third of its quality.** With identical queries and relevant documents, exact (brute-force) dense retrieval falls from 63.6 to 42.6 NDCG@10 (−33%) and BM25 from 50.1 to 31.0 (−38%). Dense recall@100 falls from 87.1 to 70.1, so at 1M almost a third of the relevant documents never reach the reranker. The loss is in what the embeddings rank highest, not in how efficiently they are searched.
 2. **The damage depends on how close the noise is to the domain.** From 10K to 1M, dense NDCG@10 drops 22% on SciFact, 38% on FiQA and 75% on NFCorpus. The likely reason: NFCorpus asks consumer nutrition and health questions, a topic web passages cover heavily, while SciFact's specialist vocabulary is rarely matched by web text.
 3. **HNSW gives up essentially nothing.** It stays within 0.2 NDCG@10 of exact search at every tier (not significant at 100K or 1M), at 1.2 ms per query against 130 ms at 1M. Exact search time grows linearly (1.0 → 12.3 → 130 ms); HNSW barely moves (0.6 → 0.7 → 1.2 ms). The loss of quality comes from the corpus, not the index.
-4. **Reranking is worth more as the corpus grows.** The cross-encoder adds +2.6, +2.8 and +4.2 NDCG@10 over HNSW at 10K, 100K and 1M, all significant. Relative to first-stage quality the gain more than doubles (+4% → +10%), and the absolute gain grows significantly from 100K to 1M (p < 0.001). It is also ~99% of end-to-end latency: about 1 s per query to score 100 candidates on a T4.
-5. **Hybrid fusion never helped.** Equal-weight RRF of BM25 and HNSW is significantly worse than HNSW alone at every tier (−2.3 to −3.4). The loss comes from FiQA, where BM25 is weak (−4 to −5); on SciFact and NFCorpus fusion is neutral. After reranking, hybrid and dense candidates are indistinguishable at every tier (|Δ| ≤ 0.5, p > 0.08).
-6. **Compression and routing save resources, not time.** IVF-PQ shrinks the 1M index 25× against IVF-Flat (1.55 GB → 63 MB) for −4.9 NDCG@10 against IVF-Flat. Routing each query to 4 of 16 k-means partitions matches global hybrid search within noise at 100K and 1M, but is 2× slower on one machine because the four searches run in sequence. Its value is splitting an index across machines, not speeding up a single node.
+4. **Reranking's marginal benefit increases with scale.** The cross-encoder adds +2.6, +2.8 and +4.2 NDCG@10 over HNSW at 10K, 100K and 1M, all significant. Relative to first-stage quality the gain more than doubles (+4% → +10%), and the absolute gain grows significantly from 100K to 1M (p < 0.001). It is also ~99% of end-to-end latency: about 1 s per query to score 100 candidates on a T4.
+5. **Hybrid fusion did not help on these datasets.** Equal-weight RRF of BM25 and HNSW is significantly worse than HNSW alone at every tier (−2.3 to −3.4). The loss comes from FiQA, where BM25 is weak (−4 to −5); on SciFact and NFCorpus fusion is neutral. After reranking, hybrid and dense candidates are indistinguishable at every tier (|Δ| ≤ 0.5, p > 0.08). This holds for equal-weight RRF with a strong dense model on these three datasets; weighted fusion, a weaker embedding model, or keyword-heavy queries (product codes, identifiers) could change it.
+6. **Compression and routing save resources, not time.** IVF-PQ shrinks the 1M index 25× against IVF-Flat (1.55 GB → 63 MB) at a cost of 4.9 NDCG@10. Routing each query to 4 of 16 k-means partitions matches global hybrid search within noise at 100K and 1M, but is 2× slower on one machine because the four searches run in sequence. Its value is splitting an index across machines, not speeding up a single node.
 
 ## Results
 
@@ -70,22 +70,28 @@ NDCG@10 ×100 on 998 queries (FiQA 648, SciFact 300, NFCorpus 50). Latency is th
 
 **Significance.** Every comparison above is a paired bootstrap over queries (10,000 resamples). Deltas, 95% intervals and p-values are in [`results/tiers/comparisons.md`](results/tiers/comparisons.md). Full metrics for every tier and pipeline (MRR@10, precision@10, p95/p99 latency, per-dataset and per-query scores) and the exact configuration are in [`results/tiers/`](results/tiers/).
 
-**Caveats.** All numbers come from one run on one Colab runtime: a Tesla T4 for embedding and reranking, 2 vCPUs for index builds and search, 13 GB RAM. Relative comparisons are meaningful; absolute latencies are not production figures. NFCorpus has only 50 queries, so its per-dataset numbers are noisy. The distractors are web passages, so some may be relevant to a query without being labeled, which would understate the scores at larger tiers. The rerank cost falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
+**Caveats.**
+
+- **One run, one seed.** All numbers come from a single distractor sample and a single set of index builds (HNSW insertion order, IVF and k-means training) on one Colab runtime: a Tesla T4 for embedding and reranking, 2 vCPUs for index builds and search, 13 GB RAM. The confidence intervals cover query sampling, not seed variance. Relative comparisons are meaningful; absolute latencies are not production figures.
+- **Unlabeled relevant distractors.** Some web passages may answer a query without being labeled relevant, so retrieving them counts as a miss. This understates scores at larger tiers, so the measured decline is likely an upper bound.
+- **Index quality is measured against relevance labels**, not as ANN recall against exact search's top-k. HNSW's per-query scores match exact search closely, but the overlap of the two result lists was not measured directly.
+- **Small subsets.** NFCorpus has only 50 queries, so its per-dataset numbers are noisy.
+- **Rerank cost.** It falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
 
 ## Conclusion
 
-Growing the corpus 100× with the queries and answers unchanged cost a third of retrieval quality. Nearly all of that loss is decided in the first stage, before any reranking. At 1M documents, 30% of the relevant documents are not among dense retrieval's top 100, and nothing downstream can recover them. How badly a domain degrades depends on how much the surrounding noise resembles it.
+Growing the corpus 100× with the queries and answers unchanged cost a third of retrieval quality, and making search faster does not fix it: exact search degrades just as much as HNSW. Nearly all of the loss is decided in the first stage, before any reranking. At 1M documents, 30% of the relevant documents are not among dense retrieval's top 100, and nothing downstream can recover them. How badly a domain degrades depends on how much the surrounding noise resembles it.
 
 What held up and what didn't:
 
 - **Approximate search is not the bottleneck.** HNSW matched exact search at every tier at a hundredth of the latency. When quality drops at scale, the cause is the larger corpus, not the index.
-- **Reranking is the best use of extra latency, and it pays more at scale.** It was the only stage that recovered quality, and its relative gain grew from 4% to 10%. It also accounts for nearly all the latency.
-- **Equal-weight hybrid fusion should not be a default.** It never improved on dense retrieval, and it hurt where BM25 was weak.
+- **Reranking is the best use of extra latency, and its marginal benefit increases with scale.** It was the only stage that recovered quality, and its relative gain grew from 4% to 10%. It also accounts for nearly all the latency.
+- **Equal-weight hybrid fusion is not a safe default.** On these datasets it never improved on a strong dense model, and it hurt where BM25 was weak. Whether fusion helps depends on the data and the retrievers, so it should be measured, not assumed.
 - **IVF-PQ and partition routing save memory and allow scaling out; they don't speed up search.** PQ makes the index 25× smaller at a measurable cost in quality. Routing matched global search but was slower on a single node.
 
 **In practice:** evaluate at the corpus size you will actually run, because results at 10K did not predict results at 1M. Use HNSW. Measure recall@100 of the first stage, since it caps every later stage. Spend the latency budget on reranking before adding fusion.
 
-**Next:** weighted or learned fusion instead of equal-weight RRF; reranking fewer candidates (top-20 or top-50) to cut the ~1 s cost; and near-duplicate distractors from the same domains, which should be harder than web passages.
+**Next:** repeat the runs across several seeds (distractor samples and index builds) to measure seed variance; report ANN recall@k against exact search's top-k; weighted or learned fusion instead of equal-weight RRF; reranking fewer candidates (top-20 or top-50) to cut the ~1 s cost; and near-duplicate distractors from the same domains, which should be harder than web passages.
 
 ## How the benchmark is built
 
