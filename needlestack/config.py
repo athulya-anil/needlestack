@@ -65,6 +65,9 @@ class HNSWConfig(Strict):
     ef_search: int = Field(128, gt=0)
 
 
+MIN_POINTS_PER_CENTROID = 39
+
+
 class IVFConfig(Strict):
     nlist: int | None = None  # None -> nlist_factor * sqrt(N)
     nlist_factor: float = Field(4.0, gt=0)
@@ -74,7 +77,11 @@ class IVFConfig(Strict):
     train_size: int = Field(200_000, gt=0)
 
     def nlist_for(self, n: int) -> int:
-        return self.nlist or max(1, int(round(self.nlist_factor * n**0.5)))
+        if self.nlist:
+            return self.nlist
+        # k-means needs ~39 training points per centroid (faiss warns below that)
+        cap = max(1, min(n, self.train_size) // MIN_POINTS_PER_CENTROID)
+        return max(1, min(cap, int(round(self.nlist_factor * n**0.5))))
 
 
 class BM25Config(Strict):

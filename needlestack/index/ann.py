@@ -86,6 +86,7 @@ def build_hnsw(vectors: np.ndarray, m: int, ef_construction: int, ef_search: int
 
 
 def _ivf_quantizer(d: int) -> Any:
+    # faiss's IndexIVF* constructors keep a python reference to the quantizer themselves
     return faiss.IndexFlatIP(d)
 
 
@@ -96,7 +97,6 @@ def build_ivf_flat(vectors: np.ndarray, nlist: int, nprobe: int, train_size: int
     index.cp.seed = seed
     index.train(_train_sample(vectors, train_size, seed))
     _add(index, vectors)
-    index._quantizer = quantizer  # keep the python ref alive
     return FaissIndex(index, f"ivf_flat(nlist={nlist})", "ivf", {"nprobe": nprobe})
 
 
@@ -111,7 +111,6 @@ def build_ivfpq(
     index.cp.seed = seed
     index.train(_train_sample(vectors, train_size, seed))
     _add(index, vectors)
-    index._quantizer = quantizer
     return FaissIndex(index, f"ivfpq(nlist={nlist},m={pq_m},nbits={nbits})", "ivf", {"nprobe": nprobe})
 
 

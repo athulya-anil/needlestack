@@ -85,3 +85,13 @@ def test_pq_m_must_divide_dim(data):
     x, _ = data
     with pytest.raises(ValueError, match="divide"):
         build_ivfpq(x, nlist=4, nprobe=1, pq_m=5, nbits=8, train_size=500, seed=0)
+
+
+def test_nlist_leaves_enough_training_points_per_centroid():
+    from needlestack.config import MIN_POINTS_PER_CENTROID, IVFConfig
+
+    cfg = IVFConfig(train_size=200_000)
+    assert cfg.nlist_for(10_000) == 10_000 // MIN_POINTS_PER_CENTROID  # 4*sqrt(10K)=400 would undertrain
+    assert cfg.nlist_for(100_000) == round(4 * 100_000**0.5)
+    assert cfg.nlist_for(1_000_000) == 4000
+    assert IVFConfig(nlist=400).nlist_for(10_000) == 400  # an explicit nlist is kept
