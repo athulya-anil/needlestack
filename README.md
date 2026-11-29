@@ -19,6 +19,7 @@ tests/
 ## Setup
 
 ```bash
+git clone https://github.com/athulya-anil/needlestack.git && cd needlestack
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 # Intel Macs: torch 2.2.2 is the last wheel, pin the matching stack
@@ -26,5 +27,10 @@ pip install -c constraints-intel-mac.txt -e ".[dev]"
 pytest
 ```
 
-Embedding is the slow part on CPU (~7 docs/s for FiQA on an i5-8257U), so
-`notebooks/embed_colab.ipynb` embeds on a free GPU and the shards are copied back.
+Embedding is the slow part on CPU (~7 docs/s for FiQA on an i5-8257U), so it runs
+on Colab and the shards are copied back:
+
+| Notebook | What it embeds | Open |
+|---|---|---|
+| `notebooks/embed_fiqa_tpu.ipynb` | FiQA baseline corpus (57K docs), TPU | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_fiqa_tpu.ipynb) |
+| `notebooks/embed_colab.ipynb` | First 1M docs of the master corpus, GPU | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_colab.ipynb) |
