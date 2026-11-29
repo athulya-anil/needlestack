@@ -170,3 +170,25 @@ def test_plots_are_written_for_every_figure(ctx, tmp_path):
         "ndcg_vs_corpus.png", "latency_vs_corpus.png", "quality_vs_latency.png", "index_size_vs_corpus.png",
     }
     assert all(p.stat().st_size > 0 for p in made)
+
+
+def test_paired_bootstrap_detects_a_real_difference_and_not_noise():
+    from needlestack.experiments.significance import paired_bootstrap
+
+    rng = np.random.default_rng(0)
+    a = rng.uniform(0, 1, 500)
+    better = paired_bootstrap(a, a + 0.05)
+    assert better["ci_low"] > 0 and better["p_value"] < 0.01
+    same = paired_bootstrap(a, a + rng.normal(0, 0.01, 500) - 0.0)
+    assert same["ci_low"] < 0 < same["ci_high"]
+    with pytest.raises(ValueError):
+        paired_bootstrap(a, a[:10])
+
+
+def test_comparisons_read_per_query_scores(ctx, tmp_path):
+    from needlestack.experiments.significance import compare_all
+
+    run_tier(ctx, tmp_path / f"n{ctx.n}", ["exact_dense", "ann_hnsw"])
+    rows = compare_all(tmp_path)
+    assert [(r["baseline"], r["challenger"]) for r in rows] == [("exact_dense", "ann_hnsw")]
+    assert rows[0]["n_queries"] == len(ctx.queries)

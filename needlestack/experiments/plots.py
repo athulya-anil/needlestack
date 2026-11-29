@@ -23,6 +23,10 @@ LABELS = {
 }
 FIRST_STAGE = ["bm25", "exact_dense", "ann_hnsw", "ann_ivf", "ann_ivfpq", "hybrid", "partitioned"]
 RERANKED = ["dense_rerank", "hybrid_rerank", "full"]
+PALETTE = plt.get_cmap("tab10").colors
+COLORS = {name: PALETTE[i % len(PALETTE)] for i, name in enumerate(LABELS)}
+# label offsets (points) for pipelines whose markers sit close together on the trade-off plot
+LABEL_OFFSETS = {"dense_rerank": (-8, -4), "hybrid_rerank": (6, 4), "partitioned": (6, -12)}
 INDEX_LABELS = {"exact": "Exact (float32)", "hnsw": "HNSW", "ivf_flat": "IVF-Flat", "ivfpq": "IVF-PQ",
                 "bm25": "BM25", "partitions": "Partitions (HNSW + BM25)"}
 
@@ -61,7 +65,7 @@ def plot_quality(rows: list[dict], out: Path) -> Path:
     fig, ax = _axes("Quality as the corpus grows", "NDCG@10")
     for name, (xs, ys) in _series(rows, "ndcg@10").items():
         style = "-" if name in RERANKED else "--"
-        ax.plot(xs, [y * 100 for y in ys], style, marker="o", label=LABELS.get(name, name))
+        ax.plot(xs, [y * 100 for y in ys], style, marker="o", color=COLORS.get(name), label=LABELS.get(name, name))
     ax.legend(fontsize=8, ncol=2)
     return _save(fig, out / "ndcg_vs_corpus.png")
 
@@ -69,7 +73,7 @@ def plot_quality(rows: list[dict], out: Path) -> Path:
 def plot_latency(rows: list[dict], out: Path) -> Path:
     fig, ax = _axes("First-stage latency (p50, single thread)", "ms per query", logy=True)
     for name, (xs, ys) in _series([r for r in rows if r["pipeline"] in FIRST_STAGE], "p50_ms").items():
-        ax.plot(xs, ys, marker="o", label=LABELS.get(name, name))
+        ax.plot(xs, ys, marker="o", color=COLORS.get(name), label=LABELS.get(name, name))
     ax.legend(fontsize=8)
     return _save(fig, out / "latency_vs_corpus.png")
 
@@ -82,9 +86,12 @@ def plot_tradeoff(rows: list[dict], out: Path) -> Path | None:
     fig, ax = plt.subplots(figsize=(7, 4.5))
     ax.set_xscale("log")
     for r in points:
-        ax.scatter(r["p50_ms"], r["ndcg@10"] * 100, s=40)
-        ax.annotate(LABELS.get(r["pipeline"], r["pipeline"]), (r["p50_ms"], r["ndcg@10"] * 100),
-                    textcoords="offset points", xytext=(5, 4), fontsize=8)
+        name = r["pipeline"]
+        dx, dy = LABEL_OFFSETS.get(name, (6, 4))
+        ax.scatter(r["p50_ms"], r["ndcg@10"] * 100, s=40, color=COLORS.get(name))
+        ax.annotate(LABELS.get(name, name), (r["p50_ms"], r["ndcg@10"] * 100), textcoords="offset points",
+                    xytext=(dx, dy), fontsize=8, ha="right" if dx < 0 else "left")
+    ax.set_xlim(right=ax.get_xlim()[1] * 3)
     ax.set_xlabel("p50 latency (ms, log scale)")
     ax.set_ylabel("NDCG@10")
     ax.set_title(f"Quality vs latency at {largest:,} docs")

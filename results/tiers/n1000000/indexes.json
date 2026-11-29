@@ -1,0 +1,26 @@
+{
+  "bm25": {
+    "build_seconds": 93.421,
+    "memory_bytes": 256563504
+  },
+  "exact": {
+    "build_seconds": 0.0,
+    "memory_bytes": 1536000000
+  },
+  "hnsw": {
+    "build_seconds": 1204.603,
+    "memory_bytes": 1808129506
+  },
+  "ivf_flat": {
+    "build_seconds": 100.71,
+    "memory_bytes": 1550176139
+  },
+  "ivfpq": {
+    "build_seconds": 128.199,
+    "memory_bytes": 62569396
+  },
+  "partitions": {
+    "build_seconds": 770.955,
+    "memory_bytes": 2069096488
+  }
+}

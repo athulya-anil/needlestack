@@ -18,11 +18,12 @@ Every stage can be swapped out and is measured on its own, so each one has to ju
 
 ## Key findings
 
-1. **100× more documents costs a third of the quality.** With identical queries and relevant documents, exact dense retrieval falls from 63.6 to 42.6 NDCG@10 (−33%) and BM25 from 50.1 to 31.0 (−38%). Recall@100 for dense retrieval falls from 87.1 to 70.1, so at 1M almost a third of the relevant documents never reach the reranker.
-2. **HNSW gives up essentially nothing.** It stays within 0.1 NDCG@10 of exact search at every tier, while its median latency at 1M is 1.2 ms against 130 ms. Exact search time grows linearly with the corpus (1.0 → 12.3 → 130 ms); HNSW grows slowly (0.6 → 0.7 → 1.2 ms).
-3. **Reranking matters more as the corpus grows.** The cross-encoder adds +2.6, +2.8 and +4.2 NDCG@10 over HNSW at 10K, 100K and 1M (+4%, +6%, +10% relative). It is also ~99% of end-to-end latency: about 1 s per query to score 100 candidates on a T4.
-4. **Hybrid fusion did not help at any scale.** Equal-weight RRF of BM25 and dense scores 2.4–3.6 points below dense alone at every tier. After reranking it ties dense (46.7 vs 46.7 at 1M). BM25's extra candidates add as many misses as hits to the shortlist.
-5. **Compression and routing trade quality for resources, not speed.** IVF-PQ costs ~5 points over IVF-Flat. k-means partition routing (4 of 16 partitions) is slightly worse than global hybrid search and 2× slower on one machine, since it runs four searches in sequence. Its use is splitting an index across machines so no node holds the whole corpus, not speeding up a single node.
+1. **100× more documents costs a third of the quality.** With identical queries and relevant documents, exact dense retrieval falls from 63.6 to 42.6 NDCG@10 (−33%) and BM25 from 50.1 to 31.0 (−38%). Dense recall@100 falls from 87.1 to 70.1, so at 1M almost a third of the relevant documents never reach the reranker.
+2. **The damage depends on how close the noise is to the domain.** From 10K to 1M, dense NDCG@10 drops 22% on SciFact, 38% on FiQA and 75% on NFCorpus. The likely reason: NFCorpus asks consumer nutrition and health questions, a topic web passages cover heavily, while SciFact's specialist vocabulary is rarely matched by web text.
+3. **HNSW gives up essentially nothing.** It stays within 0.2 NDCG@10 of exact search at every tier (not significant at 100K or 1M), at 1.2 ms per query against 130 ms at 1M. Exact search time grows linearly (1.0 → 12.3 → 130 ms); HNSW barely moves (0.6 → 0.7 → 1.2 ms). The loss of quality comes from the corpus, not the index.
+4. **Reranking is worth more as the corpus grows.** The cross-encoder adds +2.6, +2.8 and +4.2 NDCG@10 over HNSW at 10K, 100K and 1M, all significant. Relative to first-stage quality the gain more than doubles (+4% → +10%), and the absolute gain grows significantly from 100K to 1M (p < 0.001). It is also ~99% of end-to-end latency: about 1 s per query to score 100 candidates on a T4.
+5. **Hybrid fusion never helped.** Equal-weight RRF of BM25 and HNSW is significantly worse than HNSW alone at every tier (−2.3 to −3.4). The loss comes from FiQA, where BM25 is weak (−4 to −5); on SciFact and NFCorpus fusion is neutral. After reranking, hybrid and dense candidates are indistinguishable at every tier (|Δ| ≤ 0.5, p > 0.08).
+6. **Compression and routing save resources, not time.** IVF-PQ shrinks the 1M index 25× against IVF-Flat (1.55 GB → 63 MB) for −4.9 NDCG@10 against IVF-Flat. Routing each query to 4 of 16 k-means partitions matches global hybrid search within noise at 100K and 1M, but is 2× slower on one machine because the four searches run in sequence. Its value is splitting an index across machines, not speeding up a single node.
 
 ## Results
 
@@ -41,9 +42,35 @@ NDCG@10 ×100 on 998 queries (FiQA 648, SciFact 300, NFCorpus 50). Latency is th
 | Hybrid + rerank | 65.5 | **50.6** | **46.7** | 69.7 | 984 ms |
 | Partitioned + rerank | 64.0 | 49.1 | 45.2 | 66.8 | 990 ms |
 
-Full metrics for every tier and pipeline (including MRR@10 and p95 latency), index build times and sizes, and the exact configuration are in [`results/tiers/`](results/tiers/). The rerank cost per query falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
+<p>
+  <img src="results/plots/ndcg_vs_corpus.png" width="49%" alt="NDCG@10 vs corpus size">
+  <img src="results/plots/quality_vs_latency.png" width="49%" alt="Quality vs latency at 1M docs">
+  <img src="results/plots/latency_vs_corpus.png" width="49%" alt="First-stage latency vs corpus size">
+  <img src="results/plots/index_size_vs_corpus.png" width="49%" alt="Index size vs corpus size">
+</p>
 
-**Caveats.** All numbers come from one run on one Colab runtime (Tesla T4, 2 vCPUs, 13 GB RAM). Relative comparisons are meaningful; absolute latencies are not production figures. Differences under ~0.5 NDCG@10 (such as hybrid vs dense after reranking) are within noise. The distractors are general web passages, so they test robustness to off-topic noise more than to near-duplicate confusers.
+**By dataset** (NDCG@10, exact dense → HNSW + rerank):
+
+| Dataset | Queries | 10K | 100K | 1M | Dense drop 10K → 1M |
+|---|---|---|---|---|---|
+| SciFact | 300 | 82.4 → 83.5 | 68.2 → 70.8 | 64.2 → 67.7 | −22% |
+| FiQA | 648 | 56.9 → 60.1 | 39.8 → 42.5 | 35.2 → 39.8 | −38% |
+| NFCorpus | 50 | 37.4 → 36.8 | 23.3 → 26.4 | 9.2 → 9.6 | −75% |
+
+**Indexes at 1M** (built on 2 vCPUs):
+
+| Index | Size | Build |
+|---|---|---|
+| Exact (float32) | 1.54 GB | – |
+| HNSW | 1.81 GB | 20.1 min |
+| IVF-Flat | 1.55 GB | 1.7 min |
+| IVF-PQ | 63 MB | 2.1 min |
+| BM25 | 257 MB | 1.6 min |
+| 16 partitions (HNSW + BM25 each) | 2.07 GB | 12.9 min |
+
+**Significance.** Every comparison above is a paired bootstrap over queries (10,000 resamples). Deltas, 95% intervals and p-values are in [`results/tiers/comparisons.md`](results/tiers/comparisons.md). Full metrics for every tier and pipeline (MRR@10, precision@10, p95/p99 latency, per-dataset and per-query scores) and the exact configuration are in [`results/tiers/`](results/tiers/).
+
+**Caveats.** All numbers come from one run on one Colab runtime (Tesla T4, 2 vCPUs, 13 GB RAM). Relative comparisons are meaningful; absolute latencies are not production figures. NFCorpus has only 50 queries, so its per-dataset numbers are noisy. The distractors are web passages, so some may be relevant to a query without being labeled, which would understate the scores at larger tiers. The rerank cost falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
 
 ## How the benchmark is built
 
@@ -87,7 +114,13 @@ Embedding and reranking need an accelerator, so the full runs use Colab with int
 | [`embed_master_colab.ipynb`](notebooks/embed_master_colab.ipynb) | Build the corpus ordering and embed 1M documents | T4 GPU (or TPU), ~1 h |
 | [`run_tiers_colab.ipynb`](notebooks/run_tiers_colab.ipynb) | Every pipeline at 10K / 100K / 1M | T4 GPU, ~3–4 h |
 
-With embeddings in place, the same experiment runs anywhere with `python -m needlestack.experiments.run_tiers`. Plots are generated from the results with `python -m needlestack.experiments.plots`.
+With embeddings in place, the experiment runs anywhere. The analysis needs only the result files:
+
+```bash
+python -m needlestack.experiments.run_tiers       # every pipeline at every tier -> results/tiers/
+python -m needlestack.experiments.significance    # paired bootstrap -> results/tiers/comparisons.md
+python -m needlestack.experiments.plots           # -> results/plots/
+```
 
 ## Layout
 
@@ -99,7 +132,7 @@ needlestack/
   pipelines/     bm25, dense, hybrid, partitioned, rerank
   rerank/        cross-encoder with an on-disk score cache
   eval/          NDCG / recall / MRR and the latency harness
-  experiments/   tier runner, integrity checks, summary table, plots
+  experiments/   tier runner, integrity checks, summary, significance tests, plots
 baseline/      step-by-step hybrid retrieval on FiQA
 configs/       one YAML file drives every experiment
 notebooks/     Colab runbooks for the accelerator-bound steps
