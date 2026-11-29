@@ -22,7 +22,7 @@ import json
 import logging
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -55,6 +55,7 @@ class TierContext:
     qrels: Mapping[str, Mapping[str, int]]
     encoder: Encoder
     reranker: Reranker
+    meta: Mapping[str, Any] = field(default_factory=dict)  # merged into every result, e.g. hardware
 
 
 Indexes = Mapping[str, Any]
@@ -171,7 +172,7 @@ def _evaluate(ctx: TierContext, name: str, pipeline: Pipeline, costs: Callable[[
         out = run_pipeline(pipeline, ctx.queries, ctx.qrels, k=cfg.pipeline.candidate_k,
                            warmup=cfg.runtime.warmup_queries)
     out.pop("run")
-    out = {**out, "n_docs": ctx.n, "indexes": list(spec.needs)}
+    out = {**out, "n_docs": ctx.n, "indexes": list(spec.needs), **ctx.meta}
     if spec.first_stage is None:
         return out
     stages = {k: v for k, v in out["stages"].items() if k != "rerank"}
@@ -266,12 +267,13 @@ def main() -> None:
     tiers_dir = args.out_dir or cfg.paths.results_dir / "tiers"
     tiers_dir.mkdir(parents=True, exist_ok=True)
     _write_json(tiers_dir / "run_info.json", {
-        "hardware": hardware_info(), "spot_check": check, "n_queries": len(queries),
+        "spot_check": check, "n_queries": len(queries),
         "embedding_model": cfg.embedding.model, "reranker_model": cfg.reranker.model,
         "config": json.loads(cfg.model_dump_json(exclude={"paths"})),
     })
     for n in tiers:
-        ctx = TierContext(cfg, n, prepared.docs(n), vectors[:n], queries, qrels, encoder, reranker)
+        ctx = TierContext(cfg, n, prepared.docs(n), vectors[:n], queries, qrels, encoder, reranker,
+                          meta={"hardware": hardware_info()})
         run_tier(ctx, tiers_dir / f"n{n}", args.pipelines, force=args.force)
         gc.collect()
 

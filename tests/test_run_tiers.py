@@ -150,3 +150,11 @@ def test_summary_table(ctx, tmp_path):
     assert by["bm25"]["n_docs"] == ctx.n
     rr = by["hybrid_rerank"]
     assert rr["p50_ms"] == pytest.approx(by["hybrid"]["p50_ms"] + rr["rerank_p50_ms"])
+
+
+def test_meta_is_recorded_in_every_result(ctx, tmp_path):
+    from dataclasses import replace
+
+    run_tier(replace(ctx, meta={"hardware": {"gpu": "fake"}}), tmp_path, ["bm25", "dense_rerank"])
+    for name in ("bm25", "dense_rerank"):
+        assert json.loads((tmp_path / f"{name}.json").read_text())["hardware"] == {"gpu": "fake"}
