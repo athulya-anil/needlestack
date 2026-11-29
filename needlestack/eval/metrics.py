@@ -1,5 +1,5 @@
 """Per-query IR metrics. Qrels with score <= 0 count as non-relevant (BEIR/trec_eval convention).
-NDCG uses linear gain, matching pytrec_eval and the baseline."""
+NDCG uses linear gain, matching trec_eval / pytrec_eval."""
 
 from __future__ import annotations
 

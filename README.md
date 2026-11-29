@@ -113,9 +113,9 @@ All 3,401 relevant documents are in every tier, so any drop in quality comes fro
 - **Latency.** Query embedding and reranking cost the same at every tier, so they are timed separately (uncached), and reranker scores are otherwise served from a cache shared across tiers.
 - **Configuration.** All parameters live in [`configs/default.yaml`](configs/default.yaml): HNSW M=32/efC=200/efSearch=128; IVF nlist=4√N capped at 1 centroid per 39 training points, nprobe=16; BM25 k1=0.9, b=0.4; RRF k=60.
 
-## Baseline
+## Validation
 
-The pipeline was first built and validated on FiQA alone (57K docs, 648 test queries). There, BM25 (23.3) and dense (40.4) reproduce their published scores (23.6, 40.3), and hybrid + rerank reaches 43.3. Step-by-step code and explainers are in [`baseline/`](baseline/README.md); results are in [`results/baseline_fiqa_all.json`](results/baseline_fiqa_all.json).
+Before any scaling, the retrievers were checked on FiQA alone (57K docs, all 648 test queries) against published scores: BM25 scored 23.3 NDCG@10 (published 23.6, BEIR) and dense retrieval 40.4 (published 40.3, model card) ([`results/validation_fiqa.json`](results/validation_fiqa.json)). The metric code matches the standard trec_eval definitions, and every result file is checked for internal consistency (per-query scores average to the reported metrics, and reranking leaves recall@100 unchanged).
 
 ## Reproducing
 
@@ -154,7 +154,6 @@ needlestack/
   rerank/        cross-encoder with an on-disk score cache
   eval/          NDCG / recall / MRR and the latency harness
   experiments/   tier runner, integrity checks, summary, significance tests, plots
-baseline/      step-by-step hybrid retrieval on FiQA
 configs/       one YAML file drives every experiment
 notebooks/     Colab runbooks for the accelerator-bound steps
 results/       measured results (JSON) and plots

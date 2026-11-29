@@ -6,9 +6,6 @@ __pycache__/
 /data/
 /cache/
 /indexes/
-baseline/data/fiqa/
-baseline/indexes/
-baseline/cache/
 results/raw/
 *.egg-info/
 .DS_Store
