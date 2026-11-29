@@ -72,6 +72,21 @@ NDCG@10 ×100 on 998 queries (FiQA 648, SciFact 300, NFCorpus 50). Latency is th
 
 **Caveats.** All numbers come from one run on one Colab runtime: a Tesla T4 for embedding and reranking, 2 vCPUs for index builds and search, 13 GB RAM. Relative comparisons are meaningful; absolute latencies are not production figures. NFCorpus has only 50 queries, so its per-dataset numbers are noisy. The distractors are web passages, so some may be relevant to a query without being labeled, which would understate the scores at larger tiers. The rerank cost falls at larger tiers (1.46 s → 0.98 s), most likely because more of the candidates are short MS MARCO passages.
 
+## Conclusion
+
+Growing the corpus 100× with the queries and answers unchanged cost a third of retrieval quality. Nearly all of that loss is decided in the first stage, before any reranking. At 1M documents, 30% of the relevant documents are not among dense retrieval's top 100, and nothing downstream can recover them. How badly a domain degrades depends on how much the surrounding noise resembles it.
+
+What held up and what didn't:
+
+- **Approximate search is not the bottleneck.** HNSW matched exact search at every tier at a hundredth of the latency. When quality drops at scale, the cause is the larger corpus, not the index.
+- **Reranking is the best use of extra latency, and it pays more at scale.** It was the only stage that recovered quality, and its relative gain grew from 4% to 10%. It also accounts for nearly all the latency.
+- **Equal-weight hybrid fusion should not be a default.** It never improved on dense retrieval, and it hurt where BM25 was weak.
+- **IVF-PQ and partition routing save memory and allow scaling out; they don't speed up search.** PQ makes the index 25× smaller at a measurable cost in quality. Routing matched global search but was slower on a single node.
+
+**In practice:** evaluate at the corpus size you will actually run, because results at 10K did not predict results at 1M. Use HNSW. Measure recall@100 of the first stage, since it caps every later stage. Spend the latency budget on reranking before adding fusion.
+
+**Next:** weighted or learned fusion instead of equal-weight RRF; reranking fewer candidates (top-20 or top-50) to cut the ~1 s cost; and near-duplicate distractors from the same domains, which should be harder than web passages.
+
 ## How the benchmark is built
 
 Labeled documents from three [BEIR](https://github.com/beir-cellar/beir) datasets are the needles, and [MS MARCO](https://microsoft.github.io/msmarco/) passages are the haystack. One seeded ordering of 1,066,454 documents defines every tier as a prefix. Larger tiers therefore contain every smaller one, and the 998 evaluation queries are identical across tiers.
