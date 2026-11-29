@@ -33,4 +33,5 @@ on Colab and the shards are copied back:
 | Notebook | What it embeds | Open |
 |---|---|---|
 | `notebooks/embed_fiqa_tpu.ipynb` | FiQA baseline corpus (57K docs), TPU | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_fiqa_tpu.ipynb) |
+| `notebooks/eval_fiqa_colab.ipynb` | Evaluates the FiQA baseline (BM25, dense, hybrid, rerank), GPU | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/eval_fiqa_colab.ipynb) |
 | `notebooks/embed_colab.ipynb` | First 1M docs of the master corpus, GPU | [Open in Colab](https://colab.research.google.com/github/athulya-anil/needlestack/blob/main/notebooks/embed_colab.ipynb) |
