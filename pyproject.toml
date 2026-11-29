@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "needlestack"
 version = "0.1.0"
-description = "Retrieval at growing corpus sizes: partition, ANN + BM25, fuse, rerank, measure."
+description = "How retrieval pipelines hold up as a corpus grows from 10K to 1M documents."
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = [
@@ -20,15 +20,13 @@ dependencies = [
   "pyarrow",
   "pyyaml",
   "pydantic>=2",
-  "fastapi",
-  "uvicorn",
   "matplotlib",
   "psutil",
   "tqdm",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+dev = ["pytest"]
 
 [tool.setuptools.packages.find]
 include = ["needlestack*"]

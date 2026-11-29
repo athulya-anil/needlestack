@@ -158,3 +158,15 @@ def test_meta_is_recorded_in_every_result(ctx, tmp_path):
     run_tier(replace(ctx, meta={"hardware": {"gpu": "fake"}}), tmp_path, ["bm25", "dense_rerank"])
     for name in ("bm25", "dense_rerank"):
         assert json.loads((tmp_path / f"{name}.json").read_text())["hardware"] == {"gpu": "fake"}
+
+
+def test_plots_are_written_for_every_figure(ctx, tmp_path):
+    from needlestack.experiments.plots import make_plots
+
+    tiers = tmp_path / "tiers"
+    run_tier(ctx, tiers / f"n{ctx.n}", ["bm25", "ann_hnsw", "dense_rerank"])
+    made = make_plots(tiers, tmp_path / "plots")
+    assert {p.name for p in made} == {
+        "ndcg_vs_corpus.png", "latency_vs_corpus.png", "quality_vs_latency.png", "index_size_vs_corpus.png",
+    }
+    assert all(p.stat().st_size > 0 for p in made)

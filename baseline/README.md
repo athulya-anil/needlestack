@@ -44,14 +44,14 @@ graph LR
 python baseline/0-download-data.py
 python baseline/1-explore-data.py
 python baseline/2-bm25.py
-python baseline/3-embed.py            # slow on CPU; or embed on a TPU/GPU with notebooks/embed_fiqa_tpu.ipynb
+python baseline/3-embed.py            # slow on CPU; uses a GPU automatically when present
 python baseline/4-rrf.py
 python baseline/5-rerank.py
 python baseline/6-evaluate.py         # 50 sampled test queries (seed 42)
 python baseline/6-evaluate.py --all   # all 648 test queries
 ```
 
-Models download from Hugging Face on first use. `3-embed.py` writes shards to `indexes/dense/` and skips any shard already there, so shards copied back from the Colab notebook are reused as-is.
+Models download from Hugging Face on first use. `3-embed.py` writes shards to `indexes/dense/` and skips any shard already there, so an interrupted run resumes where it stopped.
 
 ## Results
 
@@ -64,7 +64,7 @@ NDCG@10 on all 648 FiQA test queries (`python baseline/6-evaluate.py --all`, [`r
 | Hybrid (RRF, k=60) | 35.0 |
 | Hybrid + rerank (bge-reranker-v2-m3, top-50) | **43.3** |
 
-BM25 and dense match their published FiQA scores (23.6 and 40.3). Equal-weight RRF lands below dense alone because BM25 is much weaker on this corpus; the reranker recovers and wins overall. Embedding the corpus took 107 s on a Colab TPU v5e-1 (540 docs/s); the full eval took 33 min on a T4, nearly all of it the reranker.
+BM25 and dense match their published FiQA scores (23.6 and 40.3). Equal-weight RRF lands below dense alone because BM25 is much weaker on this corpus; the reranker recovers and wins overall. The full evaluation takes 33 min on a T4, nearly all of it in the reranker.
 
 ## Design choices
 
